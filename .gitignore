@@ -1,0 +1,7 @@
+# build outputs
+*.o
+*.exe
+basecode/program
+
+# local backup (original code is kept in the first commit)
+backup_original/
