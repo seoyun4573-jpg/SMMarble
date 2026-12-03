@@ -9,42 +9,19 @@
 #include "smm_object.h"
 #include <string.h>
 
-#define MAX_NODETYPE    7
-#define MAX_GRADE       9
-
-#define MAX_NODE        50
-
-#define SMNODE_TYPE_LECTURE      0
-#define SMNODE_TYPE_RESTAURANT   1
-#define SMNODE_TYPE_LABORATORY   2
-#define SMNODE_TYPE_HOME         3
-#define SMNODE_TYPE_GOTOLAB      4
-#define SMNODE_TYPE_FOODCHANCE   5
-#define SMNODE_TYPE_FESTIVAL     6
-
-#define SMMODE_GRADE_APLUS       0
-#define SMMODE_GRADE_AZERO       1
-#define SMMODE_GRADE_AMINUS      2
-#define SMMODE_GRADE_BPLUS       3
-#define SMMODE_GRADE_BZERO       4
-#define SMMODE_GRADE_BMINUS      5
-#define SMMODE_GRADE_CPLUS       6
-#define SMMODE_GRADE_CZERO       7
-#define SMMODE_GRADE_CMINUS      8
+/* 주의 : 이 파일에서는 표준 입출력을 사용하지 않음 (입출력은 main.c에서만) */
 
 static char smmNodeName[MAX_NODETYPE][MAX_CHARNAME] = {
-
     "lecture",
     "restaurant",
     "laboratory",
     "home",
-    "gotolab",
-    "foodchance",
+    "gotoLab",
+    "foodChance",
     "festival"
 };
 
 static char smmGradeName[MAX_GRADE][MAX_CHARNAME] = {
-
     "A+",
     "A0",
     "A-",
@@ -55,76 +32,102 @@ static char smmGradeName[MAX_GRADE][MAX_CHARNAME] = {
     "C0",
     "C-"
 };
-    
-#if 0
-static char board_name[MAX_NODE][MAX_CHARNAME];
-static int board_type[MAX_NODE];
-static int board_credit[MAX_NODE];
-static int board_enery[MAX_NODE];
-#endif
 
-typedef struct smmObj_node {
-    char name[MAX_CHARNAME];
-    int type;
-    int credit;
-    int enery;
-    int grade;
-} smmObj_nodeGrade_t;
+static float smmGradeScore[MAX_GRADE] = {
+    4.3f, 4.0f, 3.7f,
+    3.3f, 3.0f, 2.7f,
+    2.3f, 2.0f, 1.7f
+};
 
 
-
-#if 0
-smmObj_node_t smmObj_boardNOde[MAX_NODE];
-
-
-static int board_nr=0;
-#endif
+/* 보드 칸, 음식 카드, 축제 카드, 수강 이력을 모두 표현하는 하나의 구조체
+   (구조체 정의는 이 파일 안에서만 보이도록 함 : data encapsulation) */
+typedef struct smmObject {
+    char name[MAX_CHARNAME];    //이름 (노드 이름, 음식 이름, 축제 미션, 강의 이름)
+    int objType;                //객체 종류 (SMMNODE_OBJTYPE_xxx)
+    int type;                   //노드 유형 (SMMNODE_TYPE_xxx)
+    int credit;                 //학점
+    int energy;                 //소요/보충 에너지
+    smmGrade_e grade;           //성적 (수강 이력일 때만 사용)
+} smmObject_t;
 
 
 //object generation
-void* smmObj_genNodeGradeObj(char* name, int type, int credit, int energy, int grade)
+void* smmObj_genObject(char* name, int objType, int type, int credit, int energy, smmGrade_e grade)
 {
-    smmObj_nodeGrade_t* ptr = malloc(sizeof(smmObj_nodeGrade_t));
+    smmObject_t* ptr = (smmObject_t*)malloc(sizeof(smmObject_t));
 
-    strcpy(&ptr->name[0], name);
+    if (ptr == NULL)
+        return NULL;
+
+    strncpy(ptr->name, name, MAX_CHARNAME - 1);
+    ptr->name[MAX_CHARNAME - 1] = '\0';
+    ptr->objType = objType;
     ptr->type = type;
     ptr->credit = credit;
     ptr->energy = energy;
     ptr->grade = grade;
+
+    return (void*)ptr;
 }
+
 
 //member retrieving
-char* smmObj_getNodeName(void *ptr)
+char* smmObj_getObjectName(void* ptr)
 {
-    smmObj_nodeGrade_t* oPtr = ptr;
-    return $ptr -> name[0];
+    smmObject_t* objPtr = (smmObject_t*)ptr;
+    return objPtr->name;
 }
 
-int smmObj_getNodeType(void *ptr)
+int smmObj_getObjectObjType(void* ptr)
 {
-    smmObj_nodeGrade_t* oPtr = ptr;
-    return $ptr -> type;
+    smmObject_t* objPtr = (smmObject_t*)ptr;
+    return objPtr->objType;
 }
 
-int smmObj_getNodeCredit(void *ptr)
+int smmObj_getObjectType(void* ptr)
 {
-    smmObj_nodeGrade_t* oPtr = ptr;
-    return $ptr -> credit;
+    smmObject_t* objPtr = (smmObject_t*)ptr;
+    return objPtr->type;
 }
 
-int smmObj_getNodeEnergy(void *ptr)
+int smmObj_getObjectCredit(void* ptr)
 {
-    smmObj_nodeGrade_t* oPtr = ptr;
-    return $ptr -> energy;
+    smmObject_t* objPtr = (smmObject_t*)ptr;
+    return objPtr->credit;
+}
 
-//element to string
-char* smmObj_getNodeName(smmNode_e type)
+int smmObj_getObjectEnergy(void* ptr)
 {
+    smmObject_t* objPtr = (smmObject_t*)ptr;
+    return objPtr->energy;
+}
+
+smmGrade_e smmObj_getObjectGrade(void* ptr)
+{
+    smmObject_t* objPtr = (smmObject_t*)ptr;
+    return objPtr->grade;
+}
+
+
+//element to string / value
+char* smmObj_getTypeName(int type)
+{
+    if (type < 0 || type >= MAX_NODETYPE)
+        return "unknown";
     return smmNodeName[type];
 }
 
 char* smmObj_getGradeName(smmGrade_e grade)
 {
+    if (grade < 0 || grade >= MAX_GRADE)
+        return "??";
     return smmGradeName[grade];
 }
 
+float smmObj_getGradeScore(smmGrade_e grade)
+{
+    if (grade < 0 || grade >= MAX_GRADE)
+        return 0.0f;
+    return smmGradeScore[grade];
+}
